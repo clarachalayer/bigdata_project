@@ -1,0 +1,11 @@
+*.csv
+*.parquet
+*.duckdb
+*.env
+s3.env
+spark-warehouse/
+metastore_db/
+derby.log
+__pycache__/
+.venv/
+/tmp/

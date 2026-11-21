@@ -1,0 +1,9 @@
+[project]
+name = "bigdata-project-tgv"
+version = "1.0.0"
+description = "Regularite TGV par liaison : pipeline bronze/silver/gold sur Onyxia (S3, Kubernetes, Spark, Iceberg, DuckDB)"
+requires-python = ">=3.10"
+dependencies = [
+    "duckdb>=1.1",
+    "pandas>=2.0",
+]
