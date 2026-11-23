@@ -1,0 +1,52 @@
+# Bronze ingestion Job: downloads the SNCF CSV and uploads it to S3 with src/ingest.sh.
+# Prerequisites (created by src/run_pipeline.sh, step "ingest"):
+#   - ConfigMap ingest-script : src/ingest.sh
+#   - ConfigMap s3-config     : AWS_ENDPOINT_URL, AWS_DEFAULT_REGION, BUCKET
+#   - Secret    s3-credentials: AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_SESSION_TOKEN
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ingest-bronze-tgv
+  labels:
+    app: bigdata-project
+    layer: bronze
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 600
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app: bigdata-project
+        layer: bronze
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: ingest
+          image: amazon/aws-cli:latest
+          command: ["bash", "-c"]
+          args:
+            - |
+              set -e
+              command -v curl >/dev/null || (yum install -y -q curl || dnf install -y -q curl-minimal)
+              bash /scripts/ingest.sh
+          envFrom:
+            - configMapRef:
+                name: s3-config
+            - secretRef:
+                name: s3-credentials
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          volumeMounts:
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+      volumes:
+        - name: scripts
+          configMap:
+            name: ingest-script

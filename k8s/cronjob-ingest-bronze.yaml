@@ -1,0 +1,44 @@
+# Optional: monthly refresh of the bronze layer (the SNCF dataset is updated once a month).
+# Same container as job-ingest-bronze.yaml. Note: Onyxia credentials are temporary, so the
+# Secret must be refreshed before each run (see report, "Limitations").
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: ingest-bronze-tgv-monthly
+  labels:
+    app: bigdata-project
+spec:
+  schedule: "0 6 5 * *"   # 06:00 UTC on the 5th of each month
+  concurrencyPolicy: Forbid
+  suspend: true           # enabled manually: kubectl patch cronjob ingest-bronze-tgv-monthly -p '{"spec":{"suspend":false}}'
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: ingest
+              image: amazon/aws-cli:latest
+              command: ["bash", "-c"]
+              args:
+                - |
+                  set -e
+                  command -v curl >/dev/null || (yum install -y -q curl || dnf install -y -q curl-minimal)
+                  bash /scripts/ingest.sh
+              envFrom:
+                - configMapRef:
+                    name: s3-config
+                - secretRef:
+                    name: s3-credentials
+              resources:
+                requests: {cpu: 100m, memory: 128Mi}
+                limits: {cpu: 500m, memory: 256Mi}
+              volumeMounts:
+                - name: scripts
+                  mountPath: /scripts
+                  readOnly: true
+          volumes:
+            - name: scripts
+              configMap:
+                name: ingest-script
