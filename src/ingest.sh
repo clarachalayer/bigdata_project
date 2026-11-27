@@ -36,8 +36,9 @@ aws --endpoint-url "$ENDPOINT" s3 mv --recursive \
   "s3://$BUCKET/$PREFIX/bronze/regularite_tgv_liaisons/" "s3://$BUCKET/$PREFIX/archive/" \
   --exclude "*" --include "*.csv" --exclude "*_${DAY}.csv" || true
 
+# No underscore in metadata keys: the S3 proxy drops such headers (SignatureDoesNotMatch)
 aws --endpoint-url "$ENDPOINT" s3 cp "$FILE" "s3://$BUCKET/$KEY" \
-  --metadata "source=$SOURCE_URL,download_date=$DAY,sha256=$SHA,license=ODbL"
+  --metadata "source=$SOURCE_URL,download-date=$DAY,sha256=$SHA,license=ODbL"
 
 cat >"$TMP/manifest.json" <<EOF
 {"dataset": "Regularite mensuelle TGV par liaisons (SNCF Voyageurs / AQST)",
