@@ -9,3 +9,4 @@ derby.log
 __pycache__/
 .venv/
 /tmp/
+logs/
